@@ -1,0 +1,1 @@
+export default async (req, context) => { try { await fetch(process.env.SUPABASE_URL + "/rest/v1/", { headers: { apikey: process.env.SUPABASE_ANON_KEY } }); } catch(e){} return new Response("ok"); }; export const config = { path: "/_keepalive" };

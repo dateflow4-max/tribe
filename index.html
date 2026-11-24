@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f6b43">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Tribe — Virtual Store</title>
+<meta name="description" content="Step into the Tribe virtual store and browse outdoor clothing, shoes, caps and bags in 3D.">
+<meta name="theme-color" content="#0f6b43">
+<meta property="og:title" content="Tribe — Virtual Store">
+<meta property="og:description" content="Step into the Tribe virtual store and browse in 3D.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f6b43'/%3E%3Cpath d='M5 24l8-13 5 7 3-4 6 10z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="pre">
+<canvas id="c" aria-label="3D Tribe store: use the dock to move between rooms"></canvas>
+<div id="veil"></div>
+<section id="gate" aria-label="Welcome to Tribe">
+ <div class="leaf glass"><i></i></div>
+ <div class="mark"><svg viewBox="0 0 24 16" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M1 15L8 4l4 6 3-4 8 9"/></svg><b>TRIBE</b><button id="enter">Enter the store</button></div>
+</section>
+<header>
+ <button class="round" id="back" aria-label="Back" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button>
+ <div class="logo"><b>TRIBE</b></div>
+ <button id="bagbtn" aria-label="Bag, empty"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 016 0v2"/></svg><i id="count" hidden style="font-style:normal">0</i></button>
+</header>
+<div id="tip" hidden></div>
+<section id="focus" hidden><button class="arr" id="prev" aria-label="Previous">‹</button><button class="arr" id="next" aria-label="Next">›</button>
+ <div class="card">
+  <div class="top"><small id="lb"></small><button id="x" aria-label="Close">×</button></div>
+  <h2 id="nm"></h2><p class="pr" id="pr"></p><small id="cl"></small>
+  <div id="szw"><div class="row" style="margin-bottom:-8px"><small>Select size</small></div><div class="sizes" id="sizes"></div></div>
+  <div class="buy"><span class="qty"><button id="mn" aria-label="Fewer">−</button><b id="q">1</b><button id="pl" aria-label="More">+</button></span><button id="add">Add to bag</button></div>
+ </div>
+</section>
+<aside id="cart" hidden aria-label="Your bag"><div class="top"><h3>Your bag</h3><button id="cx" aria-label="Close bag">×</button></div><ul id="lines"></ul>
+ <div id="dv" hidden><div class="seg" id="dm"><button data-m="deliver" aria-pressed="true">Delivery</button><button data-m="pickup" aria-pressed="false">Pickup</button></div>
+  <div id="dloc"><button id="loc" class="btn alt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Share my location</button><small id="locst"></small>
+   <div id="pinw" hidden><input id="pin" type="text" placeholder="Paste a Google Maps link with coordinates"></div></div>
+  <input id="note" type="text" placeholder="Landmark or note for the rider (optional)"></div>
+ <div class="row s"><span>Subtotal</span><b id="sub"></b></div><div class="row s" id="delrow"><span id="dlbl">Delivery</span><b id="delv"></b></div><div class="row t"><span>Total</span><b id="tot"></b></div>
+ <a id="wa" class="btn" target="_blank" rel="noopener" hidden>Order on WhatsApp</a></aside>
+<nav id="dock" aria-label="Rooms"></nav>
+<div id="fade"></div>
+<button id="deptbtn" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21V4a1 1 0 011-1h9a1 1 0 011 1v17M3 21h18M12 12h.01"/></svg><span id="deptlbl"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+<div id="hint" hidden>Swipe sideways to browse</div>
+<div id="prevbar" hidden>Preview: your unpublished draft</div>
+<button id="more" hidden aria-label="More views and details"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>More views</button>
+<div id="ext" hidden role="dialog" aria-modal="true" aria-label="Product details"><div class="panel"><button id="exx" aria-label="Close">×</button>
+ <div class="gal"><div class="stage" id="stage"><button class="g" id="gp" aria-label="Previous view">‹</button><img id="gimg" alt=""><button class="g" id="gn" aria-label="Next view">›</button><span id="gcap"></span></div><div id="thumbs"></div></div>
+ <div class="info"><small id="el"></small><h2 id="en"></h2><div class="pline"><b id="ep"></b><i class="dot" id="edot"></i><span id="ecn"></span></div><p id="ed"></p><ul id="et"></ul>
+  <div id="eszw"><small>Size</small><div class="sizes" id="esizes"></div></div>
+  <div class="buy"><span class="qty"><button id="emn" aria-label="Fewer">−</button><b id="eq">1</b><button id="epl" aria-label="More">+</button></span><button id="eadd" class="btn">Add to bag</button></div></div></div></div>
+<div id="nogl"><h2>Your browser can’t show the 3D store</h2><p>Please try an up-to-date Chrome, Safari, Edge or Firefox.</p></div>
+<noscript><p style="position:fixed;inset:0;display:grid;place-content:center;background:#fff;color:#111;font:16px sans-serif;z-index:99">Please turn on JavaScript to enter the Tribe store.</p></noscript>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="js/photo3d.js"></script>
+<script src="js/config.js"></script>
+<script src="js/idb.js"></script>
+<script src="data/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
