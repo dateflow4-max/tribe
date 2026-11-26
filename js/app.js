@@ -74,7 +74,7 @@ function shoe(c,k){const S=5,cn=cvs(120*S,84*S),x=cn.getContext("2d"),P=SH[k];x.
  const g=new T3.Group(),u=ex(new T3.Shape(P.map(p=>new T3.Vector2((p[0]-60)/60,(68-p[1])/60))),.4,.05,[new T3.MeshStandardMaterial({map:t,roughness:.8}),M(sh(c,.75),.8)]);
  u.position.z=-.2;g.add(u);part(g,new T3.BoxGeometry(1.75,.13,.55),M("#1b1d22",.6),0,-.01,0);g.position.y=.04;const w=new T3.Group();w.add(g);return w}
 function photo(it,hg){const g=new T3.Group(),fb=()=>{while(g.children.length)g.remove(g.children[0]);g.add(hg?jacket(it.c):shoe(it.c,1))},
- done=n=>{Photo3D.place(T3,n,hg);g.add(n);if(hg)part(g,new T3.TorusGeometry(.05,.012,8,16,4.4),M("#9b7650",.6),0,-.055,0)};
+ done=n=>{Photo3D.place(T3,n,hg);g.add(n);if(hg)part(g,new T3.TorusGeometry(.05,.012,8,16,4.4),M("#9b7650",.6),0,-.055,0);if(g.userData.o)g.traverse(ch=>ch.userData.o=g.userData.o)};
  if(it.glb){Photo3D.glb(T3,it.glb,done,fb);return g}
  if(!it.img){fb();return g}
  const im=new Image();im.onload=()=>{try{done(Photo3D.mesh(T3,Photo3D.fit(im,720),{depth:it.depth,puff:it.puff,bump:it.bump,tol:it.tol,soft:it.soft}))}catch(e){fb()}};im.onerror=fb;im.src=it.img;return g}
@@ -322,7 +322,7 @@ addEventListener("keydown",e=>{if(e.key=="Escape")$("#cart").hidden=true});
 renderCart();
 addEventListener("keydown",e=>{if(!fOpen)return;if(ext){if(e.key=="Escape")closeExt();return}if(e.key=="Escape")closeF();if(e.key=="ArrowLeft")step(-1);if(e.key=="ArrowRight")step(1)});
 const ray=new T3.Raycaster(),mp=new T3.Vector2();
-function pick(e){if(fOpen||pre)return null;mp.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mp,cam);const h=ray.intersectObjects(S.walls[idx].list.map(o=>o.p),true)[0];return h?h.object.userData.o:null}
+function pick(e){if(fOpen||pre)return null;mp.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mp,cam);const h=ray.intersectObjects(S.walls[idx].list.map(o=>o.p),true)[0];if(!h)return null;let c=h.object;while(c&&!c.userData.o)c=c.parent;return c?c.userData.o:null}
 cv.addEventListener("pointermove",e=>{if(fOpen&&cur&&!ext){const r=box2d(cur);$("#more").classList.toggle("on",e.clientX>r.a-20&&e.clientX<r.c+20&&e.clientY>r.b-10&&e.clientY<r.d)}tpx=e.clientX/innerWidth-.5;tpy=e.clientY/innerHeight-.5;const o=pick(e),t=$("#tip");
  if(o!==hov){hov=o;cv.style.cursor=o?"pointer":"default";if(o&&o.hg&&!still)o.v+=(e.clientX>lx?1:-1)*.005}
  lx=e.clientX;t.hidden=!o;if(o){t.innerHTML=esc(o.it.n)+"<em>"+(o.door?"Click to enter":fmt(o.it.p))+"</em>";t.style.transform=`translate(${e.clientX+14}px,${e.clientY+14}px)`}});

@@ -29,7 +29,24 @@ window.Photo3D = (function () {
          if (n > bestN) { bestN = n; best = L }
       }
       let a = new Float32Array(N); for (let i = 0; i < N; i++)a[i] = lab[i] == best ? 1 : 0;
-      const r = Math.round(o.soft == null ? 1 : o.soft); if (r > 0) a = blur(a, w, h, r);
+      /* Erode 1px fringe on sharp contrast edges, then blur smoothly */
+      const r = Math.round(o.soft == null ? 1 : o.soft);
+      if (r > 0) a = blur(a, w, h, r);
+      /* Decontaminate semi-transparent edge pixels using nearest solid foreground colour */
+      for (let y = 1; y < h - 1; y++)for (let x2 = 1; x2 < w - 1; x2++) {
+         const i = y * w + x2;
+         if (a[i] > 0.02 && a[i] < 0.98) {
+            let sr = 0, sg = 0, sb = 0, cnt = 0;
+            for (let dy = -2; dy <= 2; dy++)for (let dx = -2; dx <= 2; dx++) {
+               const nx = x2 + dx, ny = y + dy;
+               if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+                  const ni = ny * w + nx;
+                  if (lab[ni] == best && a[ni] > 0.95) { const nj = ni * 4; sr += d[nj]; sg += d[nj + 1]; sb += d[nj + 2]; cnt++ }
+               }
+            }
+            if (cnt) { const j = i * 4; d[j] = Math.round(sr / cnt); d[j + 1] = Math.round(sg / cnt); d[j + 2] = Math.round(sb / cnt) }
+         }
+      }
       let x0 = w, y0 = h, x1 = -1, y1 = -1;
       for (let i = 0; i < N; i++) { d[i * 4 + 3] = Math.round(a[i] * 255); if (a[i] > .5) { const X = i % w, Y = (i / w) | 0; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y } }
       x.putImageData(im, 0, 0);
@@ -49,19 +66,19 @@ window.Photo3D = (function () {
          }
       } catch (e) { }
       const W = src.width, H = src.height, asp = W / H; let mh = 1.4, mw = mh * asp; if (mw > 1.15) { mw = 1.15; mh = mw / asp }
-      const gw = Math.max(10, Math.round(asp >= 1 ? 80 : 80 * asp)), gh = Math.max(10, Math.round(asp >= 1 ? 80 / asp : 80)), N = gw * gh;
+      const gw = Math.max(12, Math.round(asp >= 1 ? 120 : 120 * asp)), gh = Math.max(12, Math.round(asp >= 1 ? 120 / asp : 120)), N = gw * gh;
       const s = cv(gw, gh), sx = s.getContext("2d"); sx.drawImage(src, 0, 0, gw, gh); const px = sx.getImageData(0, 0, gw, gh).data, D = new Float32Array(N);
-      for (let i = 0; i < N; i++)D[i] = px[i * 4 + 3] > 127 ? 1e6 : 0;
+      for (let i = 0; i < N; i++)D[i] = px[i * 4 + 3] > 100 ? 1e6 : 0;
       for (let y = 0; y < gh; y++)for (let x = 0; x < gw; x++) { const i = y * gw + x; if (!D[i]) continue; let v = D[i]; if (x > 0) v = Math.min(v, D[i - 1] + 1); if (y > 0) { v = Math.min(v, D[i - gw] + 1); if (x > 0) v = Math.min(v, D[i - gw - 1] + 1.4); if (x < gw - 1) v = Math.min(v, D[i - gw + 1] + 1.4) } D[i] = v }
       for (let y = gh - 1; y >= 0; y--)for (let x = gw - 1; x >= 0; x--) { const i = y * gw + x; if (!D[i]) continue; let v = D[i]; if (x < gw - 1) v = Math.min(v, D[i + 1] + 1); if (y < gh - 1) { v = Math.min(v, D[i + gw] + 1); if (x < gw - 1) v = Math.min(v, D[i + gw + 1] + 1.4); if (x > 0) v = Math.min(v, D[i + gw - 1] + 1.4) } D[i] = v }
       let mx = 2; for (let i = 0; i < N; i++)if (D[i] < 1e5 && D[i] > mx) mx = D[i];
-      const dep = o.depth == null ? .5 : o.depth, pf = o.puff == null ? .5 : o.puff, bp = o.bump == null ? .3 : o.bump, e = 1.8 - 1.4 * pf, zm = .02 + dep * .3, Z = new Float32Array(N);
-      for (let i = 0; i < N; i++) { if (!D[i]) continue; const u = Math.min(1, D[i] / (mx * .9)), pr = Math.pow(Math.sqrt(1 - (1 - u) * (1 - u)), e), l = (.3 * px[i * 4] + .59 * px[i * 4 + 1] + .11 * px[i * 4 + 2]) / 255 - .5; Z[i] = pr * (zm + bp * .05 * l) + .004 }
-      const Zs = blur(Z, gw, gh, 1), geo = new T3.PlaneGeometry(mw, mh, gw - 1, gh - 1), pos = geo.attributes.position;
+      const dep = o.depth == null ? .5 : o.depth, pf = o.puff == null ? .5 : o.puff, bp = o.bump == null ? .3 : o.bump, e = 1.3 - 0.7 * pf, zm = .02 + dep * .24, Z = new Float32Array(N);
+      for (let i = 0; i < N; i++) { if (!D[i]) continue; const u = Math.min(1, D[i] / (mx * .85)), pr = Math.pow(Math.sin(u * Math.PI * 0.5), e), l = (.3 * px[i * 4] + .59 * px[i * 4 + 1] + .11 * px[i * 4 + 2]) / 255 - .5; Z[i] = pr * (zm + bp * .035 * l) }
+      const Zs = blur(Z, gw, gh, 2), geo = new T3.PlaneGeometry(mw, mh, gw - 1, gh - 1), pos = geo.attributes.position;
       for (let i = 0; i < N; i++)pos.setZ(i, Zs[i]); geo.computeVertexNormals();
       const tex = new T3.CanvasTexture(src); tex.anisotropy = 4;
-      const fm = new T3.Mesh(geo, new T3.MeshStandardMaterial({ map: tex, alphaTest: .5, roughness: .9, metalness: 0 })),
-         bm = new T3.Mesh(geo, new T3.MeshStandardMaterial({ map: tex, color: 0xb8b8b8, alphaTest: .5, roughness: .95, metalness: 0, side: T3.BackSide })); bm.scale.z = -1;
+      const fm = new T3.Mesh(geo, new T3.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: .1, roughness: .92, metalness: 0 })),
+         bm = new T3.Mesh(geo, new T3.MeshStandardMaterial({ map: tex, color: 0xd6d6d6, transparent: true, alphaTest: .1, roughness: .95, metalness: 0, side: T3.BackSide })); bm.scale.z = -1;
       const g = new T3.Group(); g.add(fm, bm); return g
    }
    /* put a model so it hangs from the origin (hang) or stands on it */
