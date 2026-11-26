@@ -3,7 +3,8 @@ const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"]
 const clone=o=>JSON.parse(JSON.stringify(o));
 const pub=clone(window.TRIBE_DATA||{settings:{},rooms:[],products:[]});
 let data=null;try{data=await tribeIDB.get("draft")}catch(e){}
-data=data||clone(pub);data.settings=data.settings||{};data.rooms=data.rooms||[];data.products=data.products||[];
+if(data&&!(data.__v>=2))data=null;
+data=data||clone(pub);data.__v=2;data.settings=data.settings||{};data.rooms=data.rooms||[];data.products=data.products||[];
 const MODELS=[["jacket","Jacket"],["bag","Backpack"],["cap","Cap"],["boot","Hiking boot"],["runner","Trail runner"],["photo","My own photo"]];
 const LAYOUTS=[["rail","Hanging rail (jackets, bags)"],["pegs","Pegs (caps)"],["shelf","Shelf (shoes)"]],CAP={rail:8,pegs:8,shelf:9};
 const SIZES={jacket:"XS, S, M, L, XL",boot:"40, 41, 42, 43, 44",runner:"40, 41, 42, 43, 44",photo:"",bag:"",cap:""};
