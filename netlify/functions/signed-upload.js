@@ -14,7 +14,7 @@ exports.handler = async (event) => {
   if (!parsed.success) return json(400, { error: 'Invalid input' }, event.headers.origin);
   try {
     const sb = client(true);
-    const path = `products/${Date.now()}-${parsed.data.filename.replace(/[^a-zA-Z0-9._-]/g,'')}`;
+    const path = `products/${Date.now()}-${parsed.data.filename.replace(/[^a-zA-Z0-9._-]/g, '')}`;
     const { data, error } = await sb.storage.from('product-images').createSignedUploadUrl(path);
     if (error) return json(500, { error: 'Upload failed' }, event.headers.origin);
     return json(200, { signedUrl: data.signedUrl, path, token: data.token }, event.headers.origin);
