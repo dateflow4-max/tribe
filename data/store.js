@@ -30,6 +30,39 @@ window.TRIBE_DATA={
  ],
  "products": [
   {
+   "id": "stripe-sleeve-crewneck",
+   "room": "clothing",
+   "name": "Stripe Sleeve Crewneck",
+   "price": 95,
+   "colourName": "Black",
+   "colour": "#18191c",
+   "label": "Men’s knitwear",
+   "model": "photo",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "image": "data/img/stripe-crewneck-main.png",
+   "gallery": [
+    "data/img/stripe-crewneck-main.png",
+    "data/img/stripe-crewneck-model.jpg",
+    "data/img/stripe-crewneck-alt.jpg"
+   ],
+   "desc": "A heavyweight black crewneck sweater featuring crisp white contrast sleeve stripes.",
+   "details": [
+    "Soft ribbed cotton knit",
+    "Contrast three-stripe sleeve detail",
+    "Ribbed cuffs and hem",
+    "Relaxed everyday fit"
+   ],
+   "featured": true,
+   "depth": 0.55,
+   "puff": 0.55,
+   "bump": 0.35
+  },
+  {
    "id": "ridge-quarter-zip-fleece",
    "room": "clothing",
    "name": "Ridge Quarter-Zip Fleece",

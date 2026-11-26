@@ -31,6 +31,12 @@ window.Photo3D=(function(){
   const out=cv(x1-x0+1,y1-y0+1);out.getContext("2d").drawImage(c,x0,y0,out.width,out.height,0,0,out.width,out.height);out.ox=x0;out.oy=y0;return out}
  /* o: {depth 0-1, puff 0-1, bump 0-1} -> THREE.Group, about 1.4 units tall, centred */
  function mesh(T3,src,o){o=o||{};
+  /* If the image has opaque corners (e.g. a raw JPG/PNG on white), auto-cutout the background first */
+  try{
+   const tc=src.getContext?src.getContext("2d"):null;
+   if(tc){const w=src.width,h=src.height,c0=tc.getImageData(0,0,1,1).data[3],c1=tc.getImageData(w-1,0,1,1).data[3],c2=tc.getImageData(0,h-1,1,1).data[3],c3=tc.getImageData(w-1,h-1,1,1).data[3];
+    if(c0>200&&c1>200&&c2>200&&c3>200)src=cutout(src,o)}
+  }catch(e){}
   const W=src.width,H=src.height,asp=W/H;let mh=1.4,mw=mh*asp;if(mw>1.15){mw=1.15;mh=mw/asp}
   const gw=Math.max(10,Math.round(asp>=1?80:80*asp)),gh=Math.max(10,Math.round(asp>=1?80/asp:80)),N=gw*gh;
   const s=cv(gw,gh),sx=s.getContext("2d");sx.drawImage(src,0,0,gw,gh);const px=sx.getImageData(0,0,gw,gh).data,D=new Float32Array(N);
@@ -44,7 +50,7 @@ window.Photo3D=(function(){
   for(let i=0;i<N;i++)pos.setZ(i,Zs[i]);geo.computeVertexNormals();
   const tex=new T3.CanvasTexture(src);tex.anisotropy=4;
   const fm=new T3.Mesh(geo,new T3.MeshStandardMaterial({map:tex,alphaTest:.5,roughness:.9,metalness:0})),
-   bm=new T3.Mesh(geo,new T3.MeshStandardMaterial({map:tex,color:0xb8b8b8,alphaTest:.5,roughness:.95,metalness:0}));bm.scale.z=-1;
+   bm=new T3.Mesh(geo,new T3.MeshStandardMaterial({map:tex,color:0xb8b8b8,alphaTest:.5,roughness:.95,metalness:0,side:T3.BackSide}));bm.scale.z=-1;
   const g=new T3.Group();g.add(fm,bm);return g}
  /* put a model so it hangs from the origin (hang) or stands on it */
  function place(T3,n,hang){const b=new T3.Box3().setFromObject(n);n.position.x-=(b.min.x+b.max.x)/2;n.position.z-=(b.min.z+b.max.z)/2;n.position.y+=hang?-b.max.y-.12:-b.min.y+.03}

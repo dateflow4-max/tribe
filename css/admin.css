@@ -36,3 +36,16 @@ ol{padding-left:20px}li{margin:6px 0}code{background:#e8efe9;padding:1px 5px;bor
 .card2{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}.card2 h3{margin:0 0 6px}
 .card2 input[type=text],.card2 input[type=number]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
 .card2 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.chk{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.steps{display:flex;gap:6px;margin:10px 0 16px;flex-wrap:wrap}
+.steps button{flex:1;min-width:90px;border:1px solid var(--line);background:#f6faf7;color:var(--mut);padding:7px 8px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer;text-align:center}
+.steps button.on{background:var(--g);border-color:var(--g);color:#fff}
+.steps button.done{border-color:var(--g);color:var(--g);background:#eef7f1}
+.wprompt{margin:0 0 12px;font-size:16px;font-weight:700;color:var(--ink)}
+.modecards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.modecards button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px;text-align:left;cursor:pointer}
+.modecards button.on{border-color:var(--g);background:#f2faf5}
+.modecards b{display:block;margin-bottom:2px}.modecards small{color:var(--mut);font-size:12px}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.presets button{border:1px solid var(--line);background:#fff;padding:5px 10px;border-radius:16px;font-size:12px;font-weight:600;cursor:pointer}
+.presets button:hover{border-color:var(--g);color:var(--g)}
+.summary{background:#f6faf7;border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:6px;margin:10px 0}

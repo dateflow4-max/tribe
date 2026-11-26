@@ -62,8 +62,9 @@ function editor(id){
  const isNew=id=="new";if(isNew&&!data.rooms.length){alert("Add a room first.");tab="rooms";render();return}
  const room0=filt!="all"?filt:data.rooms[0].id,lay0=(roomOf(room0)||{}).layout,m0=lay0=="shelf"?"boot":lay0=="pegs"?"cap":"jacket",
   T0={depth:.5,puff:.5,bump:.3,tol:30,soft:1,source:"",glb:""};
- const p=isNew?{...T0,id:"",room:room0,name:"",price:0,colourName:"",colour:"#4f86c6",label:"",model:m0,sizes:(SIZES[m0]||"").split(", ").filter(Boolean),image:"",gallery:[],desc:"",details:[],featured:false}:{...T0,...clone(data.products.find(x=>x.id==id))};
- const S=$("#sheet");let srcCv=null,cutCv=null,pr=null,ut=0;
+ const p=isNew?{...T0,id:"",room:room0,name:"",price:0,colourName:"",colour:"#4f86c6",label:"",model:"photo",sizes:(SIZES[m0]||"").split(", ").filter(Boolean),image:"",gallery:[],desc:"",details:[],featured:true}:{...T0,...clone(data.products.find(x=>x.id==id))};
+ const S=$("#sheet");let srcCv=null,cutCv=null,pr=null,ut=0,step=1;
+ const STEPS=[[1,"1. Photo & 3D"],[2,"2. Name & Room"],[3,"3. Colour & Sizes"],[4,"4. Extra Views"],[5,"5. Save"]];
  const canvasFrom=u=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(Photo3D.fit(im,900));im.onerror=rej;im.src=u});
  const process=()=>{if(!srcCv)return;cutCv=Photo3D.cutout(srcCv,{tol:p.tol,soft:p.soft,key:p.key});p.ox=cutCv.ox;p.oy=cutCv.oy;p.image=cutCv.toDataURL("image/png")};
  const show2d=()=>{const c=$("#pv2");if(!c||!cutCv)return;const k=Math.min(1,(c.parentElement.clientWidth-12)/cutCv.width,228/cutCv.height);c.width=Math.max(1,cutCv.width*k);c.height=Math.max(1,cutCv.height*k);c.getContext("2d").drawImage(cutCv,0,0,c.width,c.height)};
@@ -77,30 +78,76 @@ function editor(id){
   const holder=new THREE.Group();sc.add(holder);pr={rd,holder,on:true,rot:.5,drag:false,lx:0};
   c.onpointerdown=e=>{pr.drag=true;pr.lx=e.clientX;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(pr&&pr.drag){pr.rot+=(e.clientX-pr.lx)*.01;pr.lx=e.clientX}};c.onpointerup=()=>{if(pr)pr.drag=false};
   const loop=()=>{if(!pr||!pr.on||!c.isConnected)return;if(!pr.drag)pr.rot+=.008;holder.rotation.y=pr.rot;rd.render(sc,cm);requestAnimationFrame(loop)};requestAnimationFrame(loop);rebuild()}
- const sl=(label,k,min,max,step)=>`<label>${label}</label><input type="range" data-s="${k}" min="${min}" max="${max}" step="${step}" value="${p[k]}">`;
- const draw=()=>{S.innerHTML=`<h2>${isNew?"New product":"Edit product"}</h2>
- <label>Name</label><input type="text" data-k="name" value="${esc(p.name)}">
- <div class="two"><div><label>Price (${esc(data.settings.currency||"$")})</label><input type="number" min="0" step="0.01" data-k="price" value="${esc(p.price)}"></div><div><label>Room</label><select data-k="room">${data.rooms.map(r=>`<option value="${esc(r.id)}" ${r.id==p.room?"selected":""}>${esc(r.name)}</option>`).join("")}</select></div></div>
- <div class="two"><div><label>Label (small text above the name)</label><input type="text" data-k="label" value="${esc(p.label)}" placeholder="Men’s fleece"></div><div><label>Colour name</label><input type="text" data-k="colourName" value="${esc(p.colourName)}" placeholder="Glacier blue"></div></div>
- <div class="two"><div><label>How it looks in 3D</label><select data-k="model">${MODELS.map(m=>`<option value="${m[0]}" ${m[0]==p.model?"selected":""}>${m[1]}</option>`).join("")}</select></div><div><label>Colour</label><input type="color" data-k="colour" value="${esc(p.colour||"#4f86c6")}"></div></div>
- ${p.model=="photo"?`<div class="tool"><b>Turn your photo into 3D</b><p class="hint" style="margin:2px 0 8px">Choose a picture of the item. The background is removed and the item is inflated into a 3D shape. A plain, even background works best.</p>
-  <input type="file" id="fphoto" accept="image/*">
-  <div class="two pvs"><div class="pvbox"><canvas id="pv2"></canvas><small>${p.image?"Cut-out. Click a leftover bit of background to remove it.":"Your cut-out appears here."}</small></div><div class="pvbox"><canvas id="pv3"></canvas><small>3D preview. Drag to turn it.</small></div></div>
-  ${sl("Background removal","tol",0,100,1)}${sl("Edge softness","soft",0,4,1)}${sl("Thickness","depth",0,1,.01)}${sl("Roundness","puff",0,1,.01)}${sl("Fabric relief from the photo","bump",0,1,.01)}
-  ${p.image&&!p.source?`<small class="hint">To change the background removal, choose the photo again.</small>`:""}
-  <div class="acts" style="margin-top:8px"><button class="btn alt" data-a="auto">Reset background removal</button></div>
-  <label>Or upload a ready-made 3D model (.glb)</label><input type="file" id="fglb" accept=".glb">${p.glb?`<div style="margin-top:6px"><small>3D model added.</small> <button class="btn red" data-a="rmglb">Remove model</button></div>`:""}</div>`:""}
- <label>Sizes (separated by commas, leave empty for none)</label><input type="text" data-k="sizes" value="${esc((p.sizes||[]).join(", "))}">
- <label>Description</label><textarea rows="3" data-k="desc">${esc(p.desc)}</textarea>
- <label>Details (one per line)</label><textarea rows="4" data-k="details">${esc((p.details||[]).join("\n"))}</textarea>
- <label>Extra photos for “More views” (several allowed; without any, the store shows front, side and back views of the 3D item)</label><input type="file" id="fgal" accept="image/*" multiple>
- <div class="thumbs">${(p.gallery||[]).map((u,i)=>`<div><img src="${esc(u)}" alt=""><button data-a="rmg" data-i="${i}" title="Remove">×</button></div>`).join("")}</div>
- <label><input type="checkbox" data-k="featured" ${p.featured?"checked":""}> Show on the front wall (Store)</label>
- <div class="acts"><span>${isNew?"":`<button class="btn red" data-a="delp">Delete</button>`}</span><span><button class="btn alt" data-a="cancel">Cancel</button> <button class="btn" data-a="savep">Save product</button></span></div>`;
-  if(p.model=="photo"){show2d();initPrev();const c=$("#pv2");if(c)c.onclick=e=>{if(!srcCv||!cutCv)return;const r=c.getBoundingClientRect(),sx=Math.round((p.ox||0)+(e.clientX-r.left)/r.width*cutCv.width),sy=Math.round((p.oy||0)+(e.clientY-r.top)/r.height*cutCv.height),d=srcCv.getContext("2d").getImageData(Math.max(0,Math.min(srcCv.width-1,sx)),Math.max(0,Math.min(srcCv.height-1,sy)),1,1).data;p.key=[d[0],d[1],d[2]];process();show2d();rebuild()}}else stopPrev()};
+ const sl=(label,k,min,max,stepVal)=>`<label>${label}</label><input type="range" data-s="${k}" min="${min}" max="${max}" step="${stepVal}" value="${p[k]}">`;
+ const saveProduct=()=>{
+  if(!p.name.trim()){alert("Please give the product a name first.");step=2;draw();return false}
+  if(isNew){p.id=uid(p.name,data.products);data.products.push(p)}else{const i=data.products.findIndex(x=>x.id==id);data.products[i]=p}
+  return true;
+ };
+ const draw=()=>{
+  const nav=`<div class="steps">${STEPS.map(s=>`<button type="button" data-st="${s[0]}" class="${step==s[0]?"on":step>s[0]?"done":""}">${s[1]}</button>`).join("")}</div>`;
+  let body="";
+  if(step==1){
+   body=`<p class="wprompt">Step 1: How should this product look in 3D?</p>
+   <div class="modecards">
+    <button type="button" data-a="modephoto" class="${p.model=="photo"?"on":""}"><b>Use my product photo (Recommended)</b><small>Upload a photo and we’ll turn it into a 3D item automatically.</small></button>
+    <button type="button" data-a="modetpl" class="${p.model!="photo"?"on":""}"><b>Use a built-in 3D shape</b><small>Pick a jacket, backpack, cap, or shoe template.</small></button>
+   </div>
+   ${p.model=="photo"?`<div class="tool">
+    <label style="margin-top:0">Choose your main product photo</label>
+    <input type="file" id="fphoto" accept="image/*">
+    <div class="two pvs"><div class="pvbox"><canvas id="pv2"></canvas><small>${p.image?"Cut-out. Click any leftover background to remove it.":"Your cut-out will appear here."}</small></div><div class="pvbox"><canvas id="pv3"></canvas><small>Live 3D preview. Drag to turn it.</small></div></div>
+    ${sl("Background removal","tol",0,100,1)}${sl("Edge softness","soft",0,4,1)}${sl("Thickness","depth",0,1,.01)}${sl("Roundness","puff",0,1,.01)}${sl("Fabric relief from photo","bump",0,1,.01)}
+    <div class="acts" style="margin-top:8px"><button type="button" class="btn alt" data-a="auto">Reset background removal</button></div>
+    <label>Or upload a ready-made 3D model (.glb)</label><input type="file" id="fglb" accept=".glb">${p.glb?`<div style="margin-top:6px"><small>3D model added.</small> <button type="button" class="btn red" data-a="rmglb">Remove model</button></div>`:""}
+   </div>`:`<label>Choose a 3D shape template</label><select data-k="model">${MODELS.filter(m=>m[0]!="photo").map(m=>`<option value="${m[0]}" ${m[0]==p.model?"selected":""}>${m[1]}</option>`).join("")}</select><p class="hint" style="margin-top:8px">Tip: You can switch to “Use my product photo” anytime if you get real product photos.</p>`}`;
+  }else if(step==2){
+   body=`<p class="wprompt">Step 2: What is it called, how much is it, and which room?</p>
+   <label>Product name *</label><input type="text" data-k="name" value="${esc(p.name)}" placeholder="e.g. Stripe Sleeve Crewneck">
+   <div class="two"><div><label>Price (${esc(data.settings.currency||"$")})</label><input type="number" min="0" step="0.01" data-k="price" value="${esc(p.price)}"></div>
+   <div><label>Room</label><div style="display:flex;gap:6px"><select data-k="room">${data.rooms.map(r=>`<option value="${esc(r.id)}" ${r.id==p.room?"selected":""}>${esc(r.name)}</option>`).join("")}</select><button type="button" class="btn alt" data-a="quickroom" title="Create a new room">+</button></div></div></div>
+   <label>Short label (shown above the name, optional)</label><input type="text" data-k="label" value="${esc(p.label)}" placeholder="e.g. Men’s crewneck">
+   <label style="margin-top:14px"><input type="checkbox" data-k="featured" ${p.featured?"checked":""}> Feature on the front Store wall</label>`;
+  }else if(step==3){
+   body=`<p class="wprompt">Step 3: What colour and sizes does it come in?</p>
+   <div class="two"><div><label>Colour name</label><input type="text" data-k="colourName" value="${esc(p.colourName)}" placeholder="e.g. Black"></div>
+   <div><label>Colour swatch</label><input type="color" data-k="colour" value="${esc(p.colour||"#4f86c6")}"></div></div>
+   <label>Sizes (tap a preset or type your own, separated by commas)</label>
+   <div class="presets">
+    <button type="button" data-sz="XS, S, M, L, XL">Clothing (XS–XL)</button>
+    <button type="button" data-sz="S, M, L, XL">S–XL</button>
+    <button type="button" data-sz="40, 41, 42, 43, 44">Shoes (40–44)</button>
+    <button type="button" data-sz="">One size / None</button>
+   </div>
+   <input type="text" data-k="sizes" value="${esc((p.sizes||[]).join(", "))}" placeholder="Leave empty if no sizes">`;
+  }else if(step==4){
+   body=`<p class="wprompt">Step 4: Add extra photos & details (optional)</p>
+   <label>Extra photos for “More views” (model shots, back, side — several allowed)</label>
+   <input type="file" id="fgal" accept="image/*" multiple>
+   <div class="thumbs">${(p.gallery||[]).map((u,i)=>`<div><img src="${esc(u)}" alt=""><button type="button" data-a="rmg" data-i="${i}" title="Remove">×</button></div>`).join("")}</div>
+   <label>Description</label><textarea rows="3" data-k="desc" placeholder="Describe the fit, fabric, or feel...">${esc(p.desc)}</textarea>
+   <label>Key details (one bullet per line)</label><textarea rows="3" data-k="details" placeholder="Soft cotton blend&#10;Relaxed fit">${esc((p.details||[]).join("\n"))}</textarea>`;
+  }else{
+   const rm=(roomOf(p.room)||{}).name||"No room";
+   body=`<p class="wprompt">Step 5: Review & save to your 3D store</p>
+   <div class="summary">
+    <div><b>${esc(p.name||"Untitled product")}</b> ${p.label?`<small>(${esc(p.label)})</small>`:""}</div>
+    <div>Price: <b>${fmtA(p.price)}</b> · Room: <b>${esc(rm)}</b></div>
+    <div>Colour: <b>${esc(p.colourName||"Not set")}</b> · Sizes: <b>${(p.sizes&&p.sizes.length)?esc(p.sizes.join(", ")):"None"}</b></div>
+    <div>3D look: <b>${p.glb?"Custom .glb model":p.image?"3D formed from photo":"Template ("+esc(p.model)+")"}</b> · Extra photos: <b>${(p.gallery||[]).length}</b></div>
+   </div>
+   ${p.model=="photo"&&p.image?`<div class="pvbox" style="min-height:200px"><canvas id="pv3"></canvas><small>Live 3D preview. Drag to turn it.</small></div>`:""}`;
+  }
+  const foot=`<div class="acts">
+   <span>${isNew?"":`<button type="button" class="btn red" data-a="delp">Delete</button>`} <button type="button" class="btn alt" data-a="cancel">Cancel</button></span>
+   <span>${step>1?`<button type="button" class="btn alt" data-a="prevst">← Back</button> `:""}${step<5?`<button type="button" class="btn" data-a="nextst">Next →</button>`:`<button type="button" class="btn alt" data-a="savep">Save</button> <button type="button" class="btn" data-a="saveopen">Save & Open in 3D Store ↗</button>`}</span>
+  </div>`;
+  S.innerHTML=`<h2>${isNew?"Add new product":"Edit product"}</h2>${nav}${body}${foot}`;
+  if(p.model=="photo"&&(step==1||step==5)){if(step==1)show2d();initPrev();const c=$("#pv2");if(c)c.onclick=e=>{if(!srcCv||!cutCv)return;const r=c.getBoundingClientRect(),sx=Math.round((p.ox||0)+(e.clientX-r.left)/r.width*cutCv.width),sy=Math.round((p.oy||0)+(e.clientY-r.top)/r.height*cutCv.height),d=srcCv.getContext("2d").getImageData(Math.max(0,Math.min(srcCv.width-1,sx)),Math.max(0,Math.min(srcCv.height-1,sy)),1,1).data;p.key=[d[0],d[1],d[2]];process();show2d();rebuild()}}else stopPrev();
+ };
  const close=()=>{stopPrev();$("#modal").hidden=true};
  $("#modal").hidden=false;draw();
- (async()=>{try{if(p.source)srcCv=await canvasFrom(p.source);if(p.image)cutCv=await canvasFrom(p.image);if(p.model=="photo"){show2d();rebuild()}}catch(e){}})();
+ (async()=>{try{if(p.source)srcCv=await canvasFrom(p.source);if(p.image)cutCv=await canvasFrom(p.image);if(p.model=="photo"&&(step==1||step==5)){show2d();rebuild()}}catch(e){}})();
  const upd=k=>{clearTimeout(ut);ut=setTimeout(()=>{if(k=="tol"||k=="soft"){process();show2d()}rebuild()},120)};
  S.oninput=e=>{const t=e.target,s=t.dataset.s;if(s){p[s]=parseFloat(t.value);upd(s);return}
   const k=t.dataset.k;if(!k)return;let v=t.type=="checkbox"?t.checked:t.value;
@@ -111,14 +158,21 @@ function editor(id){
   if(t.id=="fglb"&&t.files[0]){const f=t.files[0];if(f.size>12e6){alert("That model is bigger than 12 MB. Please use a smaller one.");return}
    p.glb=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f)});draw()}
   if(t.id=="fgal"){for(const f of t.files)p.gallery.push(await readImg(f,1200,false));draw()}};
- S.onclick=e=>{const b=e.target.closest("button");if(!b)return;const a=b.dataset.a;
+ S.onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.st){step=+b.dataset.st;draw();return}
+  if(b.dataset.sz!==undefined){p.sizes=b.dataset.sz?b.dataset.sz.split(", "):[];draw();return}
+  const a=b.dataset.a;
   if(a=="cancel")close();
+  else if(a=="prevst"){step=Math.max(1,step-1);draw()}
+  else if(a=="nextst"){if(step==2&&!p.name.trim()){alert("Please enter a product name before continuing.");return}step=Math.min(5,step+1);draw()}
+  else if(a=="modephoto"){p.model="photo";draw()}
+  else if(a=="modetpl"){if(p.model=="photo")p.model=m0;draw()}
+  else if(a=="quickroom"){const nm=prompt("New room name:");if(nm&&nm.trim()){const rid=uid(nm.trim(),data.rooms);data.rooms.push({id:rid,name:nm.trim(),layout:"rail",tint:"#2d6a4f"});p.room=rid;save();draw()}}
   else if(a=="auto"){p.key=null;p.tol=30;p.soft=1;process();draw()}
   else if(a=="rmglb"){p.glb="";draw()}else if(a=="rmg"){p.gallery.splice(+b.dataset.i,1);draw()}
   else if(a=="delp"){if(confirm("Delete this product?")){data.products=data.products.filter(x=>x.id!=id);close();save();render()}}
-  else if(a=="savep"){if(!p.name.trim()){alert("Please give the product a name.");return}
-   if(isNew){p.id=uid(p.name,data.products);data.products.push(p)}else{const i=data.products.findIndex(x=>x.id==id);data.products[i]=p}
-   close();save();render()}};
+  else if(a=="savep"){if(!saveProduct())return;close();await flush();render()}
+  else if(a=="saveopen"){if(!saveProduct())return;close();await flush();render();window.open("index.html","_blank")}};
 }
 
 async function exportZip(){

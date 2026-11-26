@@ -4,7 +4,7 @@
  const tx=(m,f)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction("kv",m),q=f(t.objectStore("kv"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
  window.tribeIDB={get:k=>tx("readonly",s=>s.get(k)),set:(k,v)=>tx("readwrite",s=>s.put(v,k))};
  window.loadTribeData=async function(){
-  if(/[?&]preview=1/.test(location.search)){try{const d=await tribeIDB.get("draft");if(d){d.__preview=true;return d}}catch(e){}}
+  if(!/[?&]live=1/.test(location.search)){try{const d=await tribeIDB.get("draft");if(d){d.__preview=true;return d}}catch(e){}}
   return window.TRIBE_DATA||{settings:{},rooms:[],products:[]};
  };
 })();
