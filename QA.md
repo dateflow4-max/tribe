@@ -10,5 +10,3 @@
 - Plants/vases rebuilt: no z-fighting, correct scale, shadows.
 - Test phone portrait/landscape, tablet, desktop, light/dark, reduced-motion.
 - WebGL fallback message.
-" filePath">
-C:\Users\user\Documents\trib\QA.md

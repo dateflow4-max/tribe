@@ -12,5 +12,3 @@ exports.handler = async (event) => {
     return json(500, { error: 'Failed to load store' }, event.headers.origin);
   }
 };
-" filePath">
-C:\Users\user\Documents\trib\netlify\functions\get-public-store.js

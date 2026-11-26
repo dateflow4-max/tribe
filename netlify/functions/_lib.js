@@ -30,5 +30,3 @@ async function verifyAdmin(authHeader){
 }
 
 module.exports = { client, cors, json, verifyAdmin };
-" filePath">
-C:\Users\user\Documents\trib\netlify\functions\_lib.js

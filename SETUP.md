@@ -23,5 +23,3 @@ Follow QA checklist in QA.md.
 - RLS on all tables.
 - Functions validate with zod, CORS locked, honeypot on forms.
 - Security headers in netlify.toml.
-" filePath">
-C:\Users\user\Documents\trib\SETUP.md

@@ -22,5 +22,3 @@ exports.handler = async (event) => {
     return json(500, { error: 'Upload failed' }, event.headers.origin);
   }
 };
-" filePath">
-C:\Users\user\Documents\trib\netlify\functions\signed-upload.js

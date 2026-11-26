@@ -23,5 +23,3 @@ exports.handler = async (event) => {
     return json(500, { error: 'Fee calc failed' }, event.headers.origin);
   }
 };
-" filePath">
-C:\Users\user\Documents\trib\netlify\functions\calc-fee.js

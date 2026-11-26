@@ -1,13 +1,12 @@
-window.TRIBE_SUPABASE = window.TRIBE_SUPABASE || {};
-window.loadTribeData = async function(){
-  const url = window.TRIBE?.supabaseUrl || '';
-  const anon = window.TRIBE?.supabaseAnon || '';
-  if (!url) return null;
+/* Supabase remote data loader.
+   When Supabase is configured (supabaseUrl set in config.js / TRIBE),
+   this tries to load products from the Netlify function.
+   The store-side idb.js always defines loadTribeData — this file
+   provides loadTribeRemote as an optional upgrade path. */
+window.loadTribeRemote = async function(){
   try {
     const r = await fetch('/.netlify/functions/get-public-store');
     if (!r.ok) return null;
     return await r.json();
   } catch (e) { return null; }
 };
-" filePath">
-C:\Users\user\Documents\trib\js\supabase.js

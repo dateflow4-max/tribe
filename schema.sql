@@ -199,5 +199,3 @@ insert into rooms (name,layout,sort_order,door_store,door_sign) values
   ('Caps','pegs',3,false,null),
   ('Bags','rail',4,false,null)
 on conflict do nothing;
-" filePath">
-C:\Users\user\Documents\trib\schema.sql
