@@ -20,3 +20,7 @@
   for = "/admin.html"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+
+[[cron]]
+  schedule = "0 9 * * *"
+  path = "/.netlify/functions/keepalive"
