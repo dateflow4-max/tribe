@@ -10,13 +10,35 @@
 </head>
 
 <body>
+    <div id="login">
+        <div class="sheet">
+            <h2>Tribe admin — sign in</h2>
+            <p id="loginMsg" style="color:#b42318;font-size:13px;margin:0 0 12px;min-height:18px"></p>
+            <label>Admin password</label>
+            <input type="password" id="pw" placeholder="Enter the admin password">
+            <div class="acts" style="margin-top:14px">
+                <button class="btn" id="loginBtn">Unlock</button>
+                <span id="setPw" style="font-size:12px;color:var(--mut);cursor:pointer">Set a password</span>
+            </div>
+            <div id="setBox" hidden style="margin-top:12px">
+                <label>New admin password</label>
+                <input type="password" id="npw" placeholder="Choose a password">
+                <label style="margin-top:8px">Confirm password</label>
+                <input type="password" id="npw2" placeholder="Type it again">
+                <div class="acts" style="margin-top:10px">
+                    <button class="btn alt" id="cancelPw">Cancel</button>
+                    <button class="btn" id="savePw">Save password</button>
+                </div>
+            </div>
+        </div>
+    </div>
     <header class="bar"><b>Tribe admin</b>
         <nav id="tabs"><button data-t="products">Products</button><button data-t="rooms">Rooms</button><button
                 data-t="settings">Settings</button><button data-t="publish">Publish</button></nav><a class="btn alt"
             href="index.html" target="_blank" rel="noopener" style="padding:6px 12px;font-size:13px">Open 3D Store
             ↗</a><span id="state">Loading…</span>
     </header>
-    <main id="main"></main>
+    <main id="main" hidden></main>
     <div id="modal" hidden>
         <div class="sheet" id="sheet"></div>
     </div>

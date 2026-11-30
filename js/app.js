@@ -1,6 +1,6 @@
 if(!window.THREE||!document.createElement("canvas").getContext("webgl")){document.body.classList.add("nogl");throw new Error("WebGL is not available")}
 (async()=>{
-const DATA=await loadTribeData(),SET=DATA.settings||{};
+const DATA=await (window.loadTribeRemote?await window.loadTribeRemote():null)||await loadTribeData(),SET=DATA.settings||{};
 
 const $=s=>document.querySelector(s),T3=THREE,still=matchMedia("(prefers-reduced-motion:reduce)").matches,dark=matchMedia("(prefers-color-scheme:dark)").matches;
 const sh=(h,f)=>"#"+h.slice(1).match(/../g).map(x=>Math.min(255,Math.round(parseInt(x,16)*f)).toString(16).padStart(2,"0")).join("");
@@ -262,7 +262,19 @@ function renderCart(){try{localStorage.setItem("tribe-cart",JSON.stringify(cart)
  t+="\nTotal: "+fmt(sub+add);
  if(mode=="deliver"&&loc)t+="\n\nMy location: https://www.google.com/maps?q="+loc.lat+","+loc.lng;
  const note=$("#note").value.trim();if(note)t+="\nNote: "+note;
- $("#wa").href="https://wa.me/"+(SET.whatsapp||(window.TRIBE&&TRIBE.whatsapp)||"").replace(/\D/g,"")+"?text="+encodeURIComponent(t)}
+ $("#wa").href="https://wa.me/"+(SET.whatsapp||(window.TRIBE&&TRIBE.whatsapp)||"").replace(/\D/g,"")+"?text="+encodeURIComponent(t)};
+async function submitOrder(){
+  if(!loc||km==null){alert("Please share your location first so we can work out the delivery fee.");return}
+  const fee=feeFor(sub);if(fee===-1){alert("You're too far for delivery. Choose pickup or contact the store.");return}
+  const items=cart.map(l=>({id:l.it.id||l.key,qty:l.qty,size:l.size||null}));
+  const phone=$("#note")?$("#note").value.trim():"";
+  try{
+    const r=await fetch("/.netlify/functions/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items,lat:loc.lat,lng:loc.lng,note:phone,phone:"",mode})});
+    const j=await r.json();if(!r.ok||j.error){throw new Error(j.error||"Order failed")}
+    alert("Order placed! Order #"+j.order_id+". Total: "+fmt(j.total)+". We’ll WhatsApp you to confirm.");
+    cart=[];renderCart();
+  }catch(e){alert("Order didn’t go through: "+e.message+". Try ordering on WhatsApp instead.")}
+}
 async function gotLoc(l){loc=l;const s=$("#locst");s.dataset.busy="1";s.textContent=HASFEE?"Measuring the distance…":"Location added";await measure();delete s.dataset.busy;renderCart()}
 $("#dm").onclick=e=>{const b=e.target.closest("button");if(b){mode=b.dataset.m;renderCart()}};
 $("#note").oninput=renderCart;
