@@ -14,7 +14,7 @@ const loginEl=$("#login"),loginMsg=$("#loginMsg"),pwInp=$("#pw"),loginBtn=$("#lo
 let storedHash=null;
 async function loadHash(){try{storedHash=localStorage.getItem(LOGIN_KEY)}catch(e){storedHash=null}}
 async function saveHash(h){try{localStorage.setItem(LOGIN_KEY,h)}catch(e){}}
-function unlock(){loginEl.hidden=true;mainEl.hidden=false;render();await flush();}
+function unlock(){loginEl.hidden=true;mainEl.hidden=false;render();flush()}
 async function tryLogin(){
   const pw=pwInp.value.trim();if(!pw){loginMsg.textContent="Enter a password.";return}
   const h=await pwHash(pw,"tribe");if(h===storedHash){loginMsg.textContent="";unlock()}else{loginMsg.textContent="Wrong password.";pwInp.value=""}}
@@ -28,9 +28,10 @@ pwInp.onkeydown=e=>{if(e.key==="Enter")tryLogin()};
 npwInp.onkeydown=e=>{if(e.key==="Enter")setNewPw()};npw2Inp.onkeydown=e=>{if(e.key==="Enter")setNewPw()};
 
 (async()=>{
-  await loadHash();
-  if(!storedHash){await saveHash("2a7254de6d6bef45c4841c210f191a5d55e6b0ff4f64ff7673a4f941b6bfc39c");storedHash="2a7254de6d6bef45c4841c210f191a5d55e6b0ff4f64ff7673a4f941b6bfc39c";loginMsg.textContent="Admin password set to: rayans123q"}
-  else{pwInp.focus()}
+  try{await loadHash()}catch(e){storedHash=null}
+  const DEFAULT_HASH="2a7254de6d6bef45c4841c210f191a5d55e6b0ff4f64ff7673a4f941b6bfc39c";
+  if(!storedHash){await saveHash(DEFAULT_HASH);storedHash=DEFAULT_HASH;loginMsg.textContent="Admin password set to: rayans123q"}
+  pwInp.focus()
 })();
 const MODELS=[["jacket","Jacket"],["bag","Backpack"],["cap","Cap"],["boot","Hiking boot"],["runner","Trail runner"],["photo","My own photo"]];
 const LAYOUTS=[["rail","Hanging rail (jackets, bags)"],["pegs","Pegs (caps)"],["shelf","Shelf (shoes)"]],CAP={rail:8,pegs:8,shelf:9};
