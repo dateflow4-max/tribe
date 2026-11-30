@@ -10,7 +10,7 @@ data=data||clone(pub);data.__v=2;data.settings=data.settings||{};data.rooms=data
 const LOGIN_KEY="tribe-admin-pw-hash";
 async function sha256(str){const buf=new TextEncoder().encode(str);const hb=await crypto.subtle.digest("SHA-256",buf);return Array.from(new Uint8Array(hb)).map(b=>b.toString(16).padStart(2,"0")).join("");}
 async function pwHash(pw,salt){return sha256(pw+"|"+salt);}
-const loginEl=$("#login"),loginMsg=$("#loginMsg"),pwInp=$("#pw"),loginBtn=$("#loginBtn"),setPwBtn=$("#setPw"),setBox=$("#setBox"),npwInp=$("#npw"),npw2Inp=$("#npw2"),cancelPwBtn=$("#cancelPw"),savePwBtn=$("#savePw"),mainEl=$("#main");
+const loginEl=$("#login"),loginMsg=$("#loginMsg"),pwInp=$("#pw"),loginBtn=$("#loginBtn"),mainEl=$("#main");
 let storedHash=null;
 async function loadHash(){try{storedHash=localStorage.getItem(LOGIN_KEY)}catch(e){storedHash=null}}
 async function saveHash(h){try{localStorage.setItem(LOGIN_KEY,h)}catch(e){}}
@@ -18,19 +18,13 @@ function unlock(){loginEl.hidden=true;mainEl.hidden=false;render();flush()}
 async function tryLogin(){
   const pw=pwInp.value.trim();if(!pw){loginMsg.textContent="Enter a password.";return}
   const h=await pwHash(pw,"tribe");if(h===storedHash){loginMsg.textContent="";unlock()}else{loginMsg.textContent="Wrong password.";pwInp.value=""}}
-async function setNewPw(){
-  const a=npwInp.value.trim(),b=npw2Inp.value.trim();if(!a||a.length<4){loginMsg.textContent="Password must be at least 4 characters.";return}
-  if(a!==b){loginMsg.textContent="Passwords do not match.";return}
-  await saveHash(await pwHash(a,"tribe"));setBox.hidden=true;npwInp.value="";npw2Inp.value="";loginMsg.textContent="Password saved. Unlock with it.";pwInp.value="";pwInp.focus()}
-loginBtn.onclick=tryLogin;savePwBtn.onclick=setNewPw;cancelPwBtn.onclick=()=>{setBox.hidden=true;loginMsg.textContent=""};
-setPwBtn.onclick=()=>{setBox.hidden=false;setPwBtn.hidden=true;npwInp.focus()};
+loginBtn.onclick=tryLogin;
 pwInp.onkeydown=e=>{if(e.key==="Enter")tryLogin()};
-npwInp.onkeydown=e=>{if(e.key==="Enter")setNewPw()};npw2Inp.onkeydown=e=>{if(e.key==="Enter")setNewPw()};
 
 (async()=>{
   try{await loadHash()}catch(e){storedHash=null}
   const DEFAULT_HASH="2a7254de6d6bef45c4841c210f191a5d55e6b0ff4f64ff7673a4f941b6bfc39c";
-  if(!storedHash){await saveHash(DEFAULT_HASH);storedHash=DEFAULT_HASH;loginMsg.textContent="Admin password set to: rayans123q"}
+  if(!storedHash){await saveHash(DEFAULT_HASH);storedHash=DEFAULT_HASH}
   pwInp.focus()
 })();
 const MODELS=[["jacket","Jacket"],["bag","Backpack"],["cap","Cap"],["boot","Hiking boot"],["runner","Trail runner"],["photo","My own photo"]];
