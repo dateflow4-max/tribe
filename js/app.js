@@ -1,6 +1,10 @@
-if(!window.THREE||!document.createElement("canvas").getContext("webgl")){document.body.classList.add("nogl");throw new Error("WebGL is not available")}
+let DATA=window.TRIBE_DATA;
 (async()=>{
-const DATA=await (window.loadTribeRemote?await window.loadTribeRemote():null)||await loadTribeData(),SET=DATA.settings||{};
+if(!window.THREE)throw new Error("The 3D renderer did not load");
+DATA=await window.loadTribeData?.()||DATA;
+if(!DATA?.__preview)DATA=await window.loadTribeRemote?.()||DATA;
+if(!DATA)throw new Error("The store catalog did not load");
+const SET=DATA.settings||{};
 
 const $=s=>document.querySelector(s),T3=THREE,still=matchMedia("(prefers-reduced-motion:reduce)").matches,dark=matchMedia("(prefers-color-scheme:dark)").matches;
 const sh=(h,f)=>"#"+h.slice(1).match(/../g).map(x=>Math.min(255,Math.round(parseInt(x,16)*f)).toString(16).padStart(2,"0")).join("");
@@ -196,6 +200,7 @@ const P={...roomPose(0),y:1.55,z:5,pitch:.03};let pre=true;
 function to(Tg,ms,pulse,done){const F={...P},T={...Tg};T.yaw=F.yaw+Math.atan2(Math.sin(T.yaw-F.yaw),Math.cos(T.yaw-F.yaw));tw={F,T,t0:performance.now(),ms:still?1:ms,pulse,e:0,done}}
 function wave(w){if(still)return;w.list.forEach((o,i)=>setTimeout(()=>{o.v+=.007*(i%2?1:-1)},i*110))}
 function loop(t){
+ if(rd.getContext().isContextLost())return;
  if(tw){const u=Math.min(1,(t-tw.t0)/tw.ms),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;for(const k of["x","y","z","yaw","pitch","fov"])P[k]=tw.F[k]+(tw.T[k]-tw.F[k])*e;tw.e=e;if(u>=1){const d=tw.done;tw=null;d&&d()}}
  if(pre&&!tw)P.x=Math.sin(t/3500)*.25;px+=(tpx-px)*.05;py+=(tpy-py)*.05;
  cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch-py*.02,P.yaw-px*.04,0);cam.fov=P.fov+(tw?tw.pulse*5*Math.sin(Math.PI*tw.e):0);cam.updateProjectionMatrix();
@@ -345,11 +350,16 @@ addEventListener("pointerup",()=>{drag=null});
 addEventListener("pointercancel",()=>{drag=null});
 function resize(){rd.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;if(pre)P.fov=base();else if(!tw)Object.assign(P,fOpen?itemPose(cur):roomPose(idx))}
 addEventListener("resize",resize);resize();sync();const gate=$("#gate");
-gate.addEventListener("pointermove",e=>{tpx=e.clientX/innerWidth-.5;tpy=e.clientY/innerHeight-.5;gate.style.setProperty("--gx",e.clientX/innerWidth*100+"%");gate.style.setProperty("--gy",e.clientY/innerHeight*100+"%")});
-function enter(){if(gate.classList.contains("open"))return;gate.classList.add("open");
- to(roomPose(0),still?1:3600,0,()=>{pre=false;gate.remove();wave(S.walls[0])});
- setTimeout(()=>document.body.classList.remove("pre"),still?0:2400)}
-gate.onclick=enter;
-requestAnimationFrame(t=>{loop(t);$("#veil").style.opacity=0;setTimeout(()=>gate.classList.add("show"),250)});
+function enter(){
+ gate.classList.add("open");gate.inert=true;
+ to(roomPose(0),1400,0,()=>{pre=false;gate.remove();document.body.classList.remove("pre");sync();$("#dock button").focus({preventScroll:true});wave(S.walls[0])});
+}
+cv.addEventListener("webglcontextlost",()=>window.TribeEntrance.fallback(DATA),{once:true});
+requestAnimationFrame(t=>{
+ try{
+  if(rd.getContext().isContextLost()){window.TribeEntrance.fallback(DATA);return}
+  loop(t);window.TribeEntrance.ready(enter);
+ }catch(e){console.error(e);window.TribeEntrance.fallback(DATA)}
+});
 
-})().catch(e=>console.error(e));
+})().catch(e=>{console.error(e);window.TribeEntrance.fallback(DATA)});

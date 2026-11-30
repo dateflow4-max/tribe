@@ -1,12 +1,13 @@
 # QA checklist
-- Blur entrance fades, camera moves in, menu fades.
+- The TRIBE logo and Enter the store button appear before the 3D showroom. An early click opens the showroom once it is ready.
+- If the optional catalog API is unavailable, the storefront opens with the bundled products. Only the admin preview shows unpublished drafts.
 - All rooms render; dock scrolls on phone.
 - Product view card narrow on phone; More views popup works with extra photos; fallback generates views.
 - Bag animation flies cut-out into bag.
 - Location + delivery fee; WhatsApp message includes Maps link.
 - Door stores: sign editable, switching stores, exit returns.
 - Photo-to-3D sliders + glb upload.
-- Admin login; anonymous cannot write/read orders.
+- Admin Unlock works with the button and Enter key, hides the sign-in overlay on success, and shows feedback for a wrong password. Anonymous requests cannot write/read orders.
 - Plants/vases rebuilt: no z-fighting, correct scale, shadows.
 - Test phone portrait/landscape, tablet, desktop, light/dark, reduced-motion.
-- WebGL fallback message.
+- With WebGL disabled, Enter the store opens the browsable catalog with product photos where available.
