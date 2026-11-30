@@ -31,10 +31,13 @@ ol{padding-left:20px}li{margin:6px 0}code{background:#e8efe9;padding:1px 5px;bor
 .tool{background:#f6faf7;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:14px}
 
 /* admin login gate */
-#login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(10,30,20,.55);backdrop-filter:blur(8px)}
+#login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#eaf3ed radial-gradient(ellipse at 50% 30%,#fff,transparent 74%)}
+#login[hidden],.bar[hidden]{display:none}
 #login .sheet{max-width:360px;width:90%;padding:24px 28px}
 #login h2{margin:0 0 10px;font-size:20px}
 #login .acts{display:flex;gap:10px;justify-content:space-between;align-items:center}
+#loginMsg{color:#b42318;font-size:13px;min-height:18px;margin:0 0 12px}
+#loginBtn:disabled{opacity:.65;cursor:wait}
 #login #setPw{text-decoration:underline}
 #setBox{display:flex;flex-direction:column;gap:6px}
 .tool input[type=range]{width:100%;accent-color:var(--g)}

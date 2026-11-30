@@ -2,9 +2,7 @@
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
 const pub=clone(window.TRIBE_DATA||{settings:{},rooms:[],products:[]});
-let data=null;try{data=await tribeIDB.get("draft")}catch(e){}
-if(data&&!(data.__v>=2))data=null;
-data=data||clone(pub);data.__v=2;data.settings=data.settings||{};data.rooms=data.rooms||[];data.products=data.products||[];
+let data;
 
 /* ---------- admin password gate ---------- */
 const LOGIN_KEY="tribe-admin-pw-hash";
@@ -14,18 +12,36 @@ const loginEl=$("#login"),loginMsg=$("#loginMsg"),pwInp=$("#pw"),loginBtn=$("#lo
 let storedHash=null;
 async function loadHash(){try{storedHash=localStorage.getItem(LOGIN_KEY)}catch(e){storedHash=null}}
 async function saveHash(h){try{localStorage.setItem(LOGIN_KEY,h)}catch(e){}}
-function unlock(){try{loginEl.hidden=true;mainEl.hidden=false;render();flush()}catch(e){loginEl.hidden=false;loginMsg.textContent="Unlock failed: "+e.message}}
-async function tryLogin(){
-  const pw=pwInp.value.trim();if(!pw){loginMsg.textContent="Enter a password.";return}
-  const h=await pwHash(pw,"tribe");if(h===storedHash){loginMsg.textContent="";unlock()}else{loginMsg.textContent="Wrong password.";pwInp.value=""}}
-loginBtn.onclick=tryLogin;
-pwInp.onkeydown=e=>{if(e.key==="Enter")tryLogin()};
+async function unlock(){
+ let draft,storageError=false;
+ try{draft=await tribeIDB.get("draft")}catch(e){storageError=true}
+ data=draft?.__v>=2?draft:clone(pub);
+ data.__v=2;data.settings=data.settings||{};data.rooms=data.rooms||[];data.products=data.products||[];
+ render();
+ state(storageError?"Draft storage is unavailable":draft?.__v>=2?"Draft saved on this device":"No unpublished changes");
+ loginEl.hidden=true;$(".bar").hidden=false;mainEl.hidden=false;
+ $("#tabs button.on")?.focus();
+}
+$("#loginForm").onsubmit=async e=>{
+ e.preventDefault();
+ if(loginBtn.disabled)return;
+ const pw=pwInp.value.trim();
+ if(!pw){loginMsg.textContent="Enter a password.";pwInp.focus();return}
+ if(!window.crypto?.subtle){loginMsg.textContent="Open this page over HTTPS to unlock the admin panel.";return}
+ loginBtn.disabled=true;loginBtn.textContent="Unlocking…";loginMsg.textContent="";
+ try{
+  const hash=await pwHash(pw,"tribe");
+  if(hash!==storedHash){loginMsg.textContent="Wrong password.";pwInp.value="";pwInp.focus();return}
+  await unlock();pwInp.value="";
+ }catch(e){loginMsg.textContent="The admin panel couldn’t be opened. Please refresh and try again."}
+ finally{loginBtn.disabled=false;loginBtn.textContent="Unlock"}
+};
 
 (async()=>{
   try{await loadHash()}catch(e){storedHash=null}
   const DEFAULT_HASH="2a7254de6d6bef45c4841c210f191a5d55e6b0ff4f64ff7673a4f941b6bfc39c";
   if(!storedHash){await saveHash(DEFAULT_HASH);storedHash=DEFAULT_HASH}
-  pwInp.focus()
+  loginBtn.disabled=false;pwInp.focus()
 })();
 const MODELS=[["jacket","Jacket"],["bag","Backpack"],["cap","Cap"],["boot","Hiking boot"],["runner","Trail runner"],["photo","My own photo"]];
 const LAYOUTS=[["rail","Hanging rail (jackets, bags)"],["pegs","Pegs (caps)"],["shelf","Shelf (shoes)"]],CAP={rail:8,pegs:8,shelf:9};
@@ -234,5 +250,4 @@ $("#main").oninput=e=>{const t=e.target,s=data.settings;
  else if(t.id=="gml"){const l=parseLL(t.value);if(l){s.delivery=s.delivery||{};s.delivery.lat=l.lat;s.delivery.lng=l.lng;save();render()}}
  else if(t.dataset.f){const i=+t.closest("[data-i]").dataset.i;data.rooms[i][t.dataset.f]=t.type=="checkbox"?t.checked:t.value;save();if(t.type=="checkbox")render()}};
 $("#main").onchange=e=>{const t=e.target;if(t.id=="filt"){filt=t.value;render()}else if(t.dataset.f=="layout")render()};
-await flush();render();
 })();

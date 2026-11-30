@@ -13,7 +13,7 @@
 3. Deploy.
 
 ## 3. Front-end config
-Edit js/config.js to set supabaseUrl/supabaseAnon if not using functions proxy. The site reads public data via /.netlify/functions/get-public-store.
+The storefront tries `/.netlify/functions/get-public-store` for published products and falls back to `data/store.js` if the remote catalog is unavailable or empty. Admin drafts are shown only through the admin preview.
 
 ## 4. Test
 Follow QA checklist in QA.md.

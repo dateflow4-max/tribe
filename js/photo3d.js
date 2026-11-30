@@ -2,7 +2,7 @@
    Also loads ready-made .glb models. Used by the store and by the admin. */
 window.Photo3D = (function () {
    const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c };
-   function fit(im, max) { const k = Math.min(1, max / Math.max(im.width, im.height)), c = cv(Math.max(1, Math.round(im.width * k)), Math.max(1, Math.round(im.height * k))); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); return c }
+   function fit(im, max) { const k = Math.min(1, max / Math.max(im.width, im.height)), c = cv(Math.max(1, Math.round(im.width * k)), Math.max(1, Math.round(im.height * k))); c.getContext("2d", { willReadFrequently: true }).drawImage(im, 0, 0, c.width, c.height); return c }
    function blur(a, w, h, r) {
       const t = new Float32Array(a.length), o = new Float32Array(a.length), n = 2 * r + 1, cl = (v, m) => Math.min(m, Math.max(0, v));
       for (let y = 0; y < h; y++) { let s = 0; for (let x = -r; x <= r; x++)s += a[y * w + cl(x, w - 1)]; for (let x = 0; x < w; x++) { t[y * w + x] = s / n; s += a[y * w + cl(x + r + 1, w - 1)] - a[y * w + cl(x - r, w - 1)] } }
@@ -52,7 +52,7 @@ window.Photo3D = (function () {
       x.putImageData(im, 0, 0);
       if (x1 < 0) { c.ox = 0; c.oy = 0; return c }
       const p = 4; x0 = Math.max(0, x0 - p); y0 = Math.max(0, y0 - p); x1 = Math.min(w - 1, x1 + p); y1 = Math.min(h - 1, y1 + p);
-      const out = cv(x1 - x0 + 1, y1 - y0 + 1); out.getContext("2d").drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height); out.ox = x0; out.oy = y0; return out
+      const out = cv(x1 - x0 + 1, y1 - y0 + 1); out.getContext("2d", { willReadFrequently: true }).drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height); out.ox = x0; out.oy = y0; return out
    }
    /* o: {depth 0-1, puff 0-1, bump 0-1} -> THREE.Group, about 1.4 units tall, centred */
    function mesh(T3, src, o) {

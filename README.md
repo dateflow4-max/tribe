@@ -1,6 +1,6 @@
 # Tribe virtual store
 
-A 3D boutique you walk through: a soft blur entrance, a showroom with glass walls, a garden outside, plants and a wooden floor, a wall for each category, a product view with a "More views" pop-up, a bag that flies in, ordering over WhatsApp, and an admin panel that turns your product photos into 3D.
+A 3D boutique you walk through: a branded entrance, a showroom with glass walls, a garden outside, plants and a wooden floor, a wall for each category, a product view with a "More views" pop-up, a bag that flies in, ordering over WhatsApp, and an admin panel that turns your product photos into 3D. Browsers that cannot render the 3D showroom open a simpler product catalog instead.
 
 ## Put it online
 Upload the whole folder to any static host. Easiest: drag the folder onto https://app.netlify.com/drop (GitHub Pages and Vercel work too). To try it on your computer, open the folder in a terminal and run `npx serve`, then open the address it prints.
