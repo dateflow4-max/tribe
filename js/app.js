@@ -6,7 +6,6 @@ const $=s=>document.querySelector(s),T3=THREE,still=matchMedia("(prefers-reduced
 const sh=(h,f)=>"#"+h.slice(1).match(/../g).map(x=>Math.min(255,Math.round(parseInt(x,16)*f)).toString(16).padStart(2,"0")).join("");
 const tn=h=>dark?sh(h,.4):h,M=(c,r=.85)=>new T3.MeshStandardMaterial({color:c,roughness:r,metalness:0});
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-if(DATA.__preview){const pb=$("#prevbar");pb.hidden=false;pb.innerHTML='Draft preview · <a href="?live=1" style="color:#fff;text-decoration:underline">Show published</a>'}
 const ALL_ROOMS=(DATA.rooms||[]).map(r=>[r.id,r.name,r.tint||"#eef5f0",r.layout||"rail",!!r.dept]);
 const D={};ALL_ROOMS.forEach(r=>D[r[0]]=[]);
 (DATA.products||[]).forEach(p=>{if(D[p.room])D[p.room].push({id:p.id,cat:p.room,n:p.name||"Untitled",p:+p.price||0,cn:p.colourName||"",c:/^#[0-9a-f]{6}$/i.test(p.colour||"")?p.colour:"#4f86c6",l:p.label||"",m:p.model||"jacket",sz:p.sizes||[],img:p.image||"",gallery:p.gallery||[],desc:p.desc||"",details:p.details||[],feat:!!p.featured,depth:p.depth,puff:p.puff,bump:p.bump,tol:p.tol,soft:p.soft,glb:p.glb||""})});

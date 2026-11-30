@@ -82,7 +82,9 @@ header>*{pointer-events:auto}
 body.pre header,body.pre #dock{opacity:0;pointer-events:none}
 header,#dock{transition:opacity .9s}
 @media(prefers-reduced-motion:reduce){.leaf,.leaf::before,.leaf i,.mark{transition:none}}
-/* compact corner card + mobile polish */
+/* hide content until JS is ready to prevent flash */
+body:not(.js-ready) > * { visibility: hidden; }
+#gate, #veil { visibility: visible; }
 #focus{align-items:flex-end;justify-content:flex-end;padding:0 20px calc(84px + env(safe-area-inset-bottom,0px))}
 .card{width:264px;padding:14px 16px;border-radius:16px;animation-name:in}
 .card h2{font-size:16px;margin:4px 0 0}

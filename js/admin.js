@@ -14,7 +14,7 @@ const loginEl=$("#login"),loginMsg=$("#loginMsg"),pwInp=$("#pw"),loginBtn=$("#lo
 let storedHash=null;
 async function loadHash(){try{storedHash=localStorage.getItem(LOGIN_KEY)}catch(e){storedHash=null}}
 async function saveHash(h){try{localStorage.setItem(LOGIN_KEY,h)}catch(e){}}
-function unlock(){loginEl.hidden=true;mainEl.hidden=false;render();flush()}
+function unlock(){try{loginEl.hidden=true;mainEl.hidden=false;render();flush()}catch(e){loginEl.hidden=false;loginMsg.textContent="Unlock failed: "+e.message}}
 async function tryLogin(){
   const pw=pwInp.value.trim();if(!pw){loginMsg.textContent="Enter a password.";return}
   const h=await pwHash(pw,"tribe");if(h===storedHash){loginMsg.textContent="";unlock()}else{loginMsg.textContent="Wrong password.";pwInp.value=""}}
