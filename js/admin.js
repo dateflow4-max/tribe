@@ -2,31 +2,92 @@
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
 const pub=clone(window.TRIBE_DATA||{settings:{},rooms:[],products:[]});
-let data=null;try{data=await tribeIDB.get("draft")}catch(e){}
-if(data&&!(data.__v>=2))data=null;
-data=data||clone(pub);data.__v=2;data.settings=data.settings||{};data.rooms=data.rooms||[];data.products=data.products||[];
+let data=clone(pub);data.__v=2;data.settings=data.settings||{};data.rooms=data.rooms||[];data.products=data.products||[];
+const dataReady=(async()=>{
+  try{
+    const d=await tribeIDB.get("draft");
+    if(d&&d.__v>=2){
+      d.settings=d.settings||{};d.rooms=d.rooms||[];d.products=d.products||[];
+      data=d;
+    }
+  }catch(e){}
+})();
 
 /* ---------- admin password gate ---------- */
 const LOGIN_KEY="tribe-admin-pw-hash";
-async function sha256(str){const buf=new TextEncoder().encode(str);const hb=await crypto.subtle.digest("SHA-256",buf);return Array.from(new Uint8Array(hb)).map(b=>b.toString(16).padStart(2,"0")).join("");}
+const DEFAULT_HASH="2a7254de6d6bef45c4841c210f191a5d55e6b0ff4f64ff7673a4f941b6bfc39c";
+function sha256Fallback(str){
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const b=new TextEncoder().encode(str),l=b.length,m=new Uint8Array(((l+9+63)>>6)<<6);
+  m.set(b);m[l]=0x80;const bits=l*8;
+  const dv=new DataView(m.buffer);dv.setUint32(m.length-4,bits>>>0,false);dv.setUint32(m.length-8,Math.floor(bits/0x100000000),false);
+  const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],w=new Uint32Array(64);
+  const rr=(v,n)=>(v>>>n)|(v<<(32-n));
+  for(let i=0;i<m.length;i+=64){
+    for(let t=0;t<16;t++)w[t]=dv.getUint32(i+t*4,false);
+    for(let t=16;t<64;t++){const s0=rr(w[t-15],7)^rr(w[t-15],18)^(w[t-15]>>>3),s1=rr(w[t-2],17)^rr(w[t-2],19)^(w[t-2]>>>10);w[t]=(w[t-16]+s0+w[t-7]+s1)>>>0}
+    let[a,b0,c,d,e,f,g,h]=H;
+    for(let t=0;t<64;t++){const S1=rr(e,6)^rr(e,11)^rr(e,25),ch=(e&f)^((~e)&g),t1=(h+S1+ch+K[t]+w[t])>>>0,S0=rr(a,2)^rr(a,13)^rr(a,22),maj=(a&b0)^(a&c)^(b0&c),t2=(S0+maj)>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b0;b0=a;a=(t1+t2)>>>0}
+    H[0]=(H[0]+a)>>>0;H[1]=(H[1]+b0)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0;
+  }
+  return H.map(x=>x.toString(16).padStart(8,"0")).join("");
+}
+async function sha256(str){
+  if(window.crypto&&crypto.subtle){
+    const buf=new TextEncoder().encode(str);
+    const hb=await crypto.subtle.digest("SHA-256",buf);
+    return Array.from(new Uint8Array(hb)).map(b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  return sha256Fallback(str);
+}
 async function pwHash(pw,salt){return sha256(pw+"|"+salt);}
 const loginEl=$("#login"),loginMsg=$("#loginMsg"),pwInp=$("#pw"),loginBtn=$("#loginBtn"),mainEl=$("#main");
 let storedHash=null;
-async function loadHash(){try{storedHash=localStorage.getItem(LOGIN_KEY)}catch(e){storedHash=null}}
+async function loadHash(){
+  try{storedHash=localStorage.getItem(LOGIN_KEY)}catch(e){storedHash=null}
+  if(!storedHash||!/^[0-9a-f]{64}$/.test(storedHash)){storedHash=DEFAULT_HASH;await saveHash(DEFAULT_HASH)}
+}
 async function saveHash(h){try{localStorage.setItem(LOGIN_KEY,h)}catch(e){}}
-function unlock(){try{loginEl.hidden=true;mainEl.hidden=false;render();flush()}catch(e){loginEl.hidden=false;loginMsg.textContent="Unlock failed: "+e.message}}
+async function unlock(){
+  try{
+    await dataReady;
+    loginEl.hidden=true;
+    loginEl.style.display="none";
+    mainEl.hidden=false;
+    render();
+    setTimeout(()=>flush(),100);
+  }catch(e){
+    console.error("Unlock error:",e);
+    loginEl.hidden=false;
+    loginEl.style.display="";
+    mainEl.hidden=true;
+    loginMsg.textContent="Unlock failed: "+e.message;
+  }
+}
 async function tryLogin(){
-  const pw=pwInp.value.trim();if(!pw){loginMsg.textContent="Enter a password.";return}
-  const h=await pwHash(pw,"tribe");if(h===storedHash){loginMsg.textContent="";unlock()}else{loginMsg.textContent="Wrong password.";pwInp.value=""}}
-loginBtn.onclick=tryLogin;
+  const pw=pwInp.value.trim();
+  if(!pw){loginMsg.textContent="Enter a password.";return}
+  loginMsg.textContent="Checking...";
+  try{
+    if(!storedHash)await loadHash();
+    const h=await pwHash(pw,"tribe");
+    if(h===storedHash){
+      loginMsg.textContent="";
+      await unlock();
+    }else{
+      loginMsg.textContent="Wrong password.";
+      pwInp.value="";
+      pwInp.focus();
+    }
+  }catch(e){
+    console.error("Login error:",e);
+    loginMsg.textContent="Login error: "+e.message;
+  }
+}
+loginBtn.onclick=()=>tryLogin();
 pwInp.onkeydown=e=>{if(e.key==="Enter")tryLogin()};
 
-(async()=>{
-  try{await loadHash()}catch(e){storedHash=null}
-  const DEFAULT_HASH="2a7254de6d6bef45c4841c210f191a5d55e6b0ff4f64ff7673a4f941b6bfc39c";
-  if(!storedHash){await saveHash(DEFAULT_HASH);storedHash=DEFAULT_HASH}
-  pwInp.focus()
-})();
+loadHash().then(()=>pwInp.focus());
 const MODELS=[["jacket","Jacket"],["bag","Backpack"],["cap","Cap"],["boot","Hiking boot"],["runner","Trail runner"],["photo","My own photo"]];
 const LAYOUTS=[["rail","Hanging rail (jackets, bags)"],["pegs","Pegs (caps)"],["shelf","Shelf (shoes)"]],CAP={rail:8,pegs:8,shelf:9};
 const SIZES={jacket:"XS, S, M, L, XL",boot:"40, 41, 42, 43, 44",runner:"40, 41, 42, 43, 44",photo:"",bag:"",cap:""};
@@ -234,5 +295,5 @@ $("#main").oninput=e=>{const t=e.target,s=data.settings;
  else if(t.id=="gml"){const l=parseLL(t.value);if(l){s.delivery=s.delivery||{};s.delivery.lat=l.lat;s.delivery.lng=l.lng;save();render()}}
  else if(t.dataset.f){const i=+t.closest("[data-i]").dataset.i;data.rooms[i][t.dataset.f]=t.type=="checkbox"?t.checked:t.value;save();if(t.type=="checkbox")render()}};
 $("#main").onchange=e=>{const t=e.target;if(t.id=="filt"){filt=t.value;render()}else if(t.dataset.f=="layout")render()};
-await flush();render();
+state("Sign in to edit");
 })();

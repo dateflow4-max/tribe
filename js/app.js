@@ -1,6 +1,25 @@
 if(!window.THREE||!document.createElement("canvas").getContext("webgl")){document.body.classList.add("nogl");throw new Error("WebGL is not available")}
 (async()=>{
-const DATA=await (window.loadTribeRemote?await window.loadTribeRemote():null)||await loadTribeData(),SET=DATA.settings||{};
+let DATA, SET;
+try {
+  // Try remote first (unless previewing a local draft), then fall back to local
+  const isPreview = /[?&]preview=1/.test(location.search);
+  const remoteData = (!isPreview && window.loadTribeRemote) ? await window.loadTribeRemote() : null;
+  const validRemote = remoteData && Array.isArray(remoteData.rooms) && Array.isArray(remoteData.products) ? remoteData : null;
+  DATA = validRemote || await loadTribeData();
+  SET = DATA ? (DATA.settings || {}) : {};
+  
+  if (!DATA || !DATA.rooms || !DATA.products) {
+    throw new Error("Store data is incomplete or missing");
+  }
+} catch (e) {
+  console.error("Failed to load store data:", e);
+  const errorHTML = '<div style="position:fixed;inset:0;display:grid;place-content:center;background:#fff;color:#111;font:16px system-ui,sans-serif;text-align:center;padding:20px;z-index:9999"><div><h2 style="color:#b42318;margin:0 0 12px">Store could not load</h2><p style="margin:0 0 8px">There was a problem loading the store data.</p><p style="margin:0;font-size:14px;color:#666">' + (e.message || 'Unknown error') + '</p><p style="margin:16px 0 0"><button onclick="location.reload()" style="padding:10px 20px;background:#0f6b43;color:#fff;border:none;border-radius:6px;font:inherit;cursor:pointer">Retry</button></p></div></div>';
+  document.body.innerHTML = errorHTML;
+  throw e;
+}
+
+console.log("Building 3D store...");
 
 const $=s=>document.querySelector(s),T3=THREE,still=matchMedia("(prefers-reduced-motion:reduce)").matches,dark=matchMedia("(prefers-color-scheme:dark)").matches;
 const sh=(h,f)=>"#"+h.slice(1).match(/../g).map(x=>Math.min(255,Math.round(parseInt(x,16)*f)).toString(16).padStart(2,"0")).join("");
@@ -344,12 +363,24 @@ addEventListener("pointermove",e=>{if(drag==null)return;const dx=e.clientX-drag;
 addEventListener("pointerup",()=>{drag=null});
 addEventListener("pointercancel",()=>{drag=null});
 function resize(){rd.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;if(pre)P.fov=base();else if(!tw)Object.assign(P,fOpen?itemPose(cur):roomPose(idx))}
-addEventListener("resize",resize);resize();sync();const gate=$("#gate");
+addEventListener("resize",resize);resize();sync();
+const gate=$("#gate");
+if (!gate) {
+  throw new Error("Required DOM elements not found");
+}
+
 gate.addEventListener("pointermove",e=>{tpx=e.clientX/innerWidth-.5;tpy=e.clientY/innerHeight-.5;gate.style.setProperty("--gx",e.clientX/innerWidth*100+"%");gate.style.setProperty("--gy",e.clientY/innerHeight*100+"%")});
 function enter(){if(gate.classList.contains("open"))return;gate.classList.add("open");
  to(roomPose(0),still?1:3600,0,()=>{pre=false;gate.remove();wave(S.walls[0])});
  setTimeout(()=>document.body.classList.remove("pre"),still?0:2400)}
 gate.onclick=enter;
-requestAnimationFrame(t=>{loop(t);$("#veil").style.opacity=0;setTimeout(()=>gate.classList.add("show"),250)});
 
-})().catch(e=>console.error(e));
+requestAnimationFrame(t=>{
+  loop(t);
+  const veil = $("#veil");
+  if (veil) veil.style.opacity=0;
+  gate.classList.add("show");
+  if (window.__enterQueued) enter();
+});
+
+})().catch(e=>{console.error("Fatal error:", e);});

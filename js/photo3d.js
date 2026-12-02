@@ -2,7 +2,7 @@
    Also loads ready-made .glb models. Used by the store and by the admin. */
 window.Photo3D = (function () {
    const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c };
-   function fit(im, max) { const k = Math.min(1, max / Math.max(im.width, im.height)), c = cv(Math.max(1, Math.round(im.width * k)), Math.max(1, Math.round(im.height * k))); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); return c }
+   function fit(im, max) { const k = Math.min(1, max / Math.max(im.width, im.height)), c = cv(Math.max(1, Math.round(im.width * k)), Math.max(1, Math.round(im.height * k))); c.getContext("2d", { willReadFrequently: true }).drawImage(im, 0, 0, c.width, c.height); return c }
    function blur(a, w, h, r) {
       const t = new Float32Array(a.length), o = new Float32Array(a.length), n = 2 * r + 1, cl = (v, m) => Math.min(m, Math.max(0, v));
       for (let y = 0; y < h; y++) { let s = 0; for (let x = -r; x <= r; x++)s += a[y * w + cl(x, w - 1)]; for (let x = 0; x < w; x++) { t[y * w + x] = s / n; s += a[y * w + cl(x + r + 1, w - 1)] - a[y * w + cl(x - r, w - 1)] } }
@@ -12,7 +12,7 @@ window.Photo3D = (function () {
    /* o: {tol 0-100, soft 0-4, key:[r,g,b] or empty for automatic} -> canvas with a transparent background, cropped to the item */
    function cutout(src, o) {
       o = o || {};
-      const w = src.width, h = src.height, c = cv(w, h), x = c.getContext("2d"); x.drawImage(src, 0, 0); const im = x.getImageData(0, 0, w, h), d = im.data, N = w * h;
+      const w = src.width, h = src.height, c = cv(w, h), x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(src, 0, 0); const im = x.getImageData(0, 0, w, h), d = im.data, N = w * h;
       const k = o.key || keyColour(d, w, h), tol = (o.tol == null ? 30 : o.tol) * 4.4, t2 = tol * tol, bg = new Uint8Array(N), st = new Int32Array(N); let sp = 0;
       const near = i => { const j = i * 4, a = d[j] - k[0], b = d[j + 1] - k[1], e = d[j + 2] - k[2]; return d[j + 3] < 10 || a * a + b * b + e * e < t2 };
       const push = i => { if (!bg[i] && near(i)) { bg[i] = 1; st[sp++] = i } };
@@ -59,7 +59,7 @@ window.Photo3D = (function () {
       o = o || {};
       /* If the image has opaque corners (e.g. a raw JPG/PNG on white), auto-cutout the background first */
       try {
-         const tc = src.getContext ? src.getContext("2d") : null;
+         const tc = src.getContext ? src.getContext("2d", { willReadFrequently: true }) : null;
          if (tc) {
             const w = src.width, h = src.height, c0 = tc.getImageData(0, 0, 1, 1).data[3], c1 = tc.getImageData(w - 1, 0, 1, 1).data[3], c2 = tc.getImageData(0, h - 1, 1, 1).data[3], c3 = tc.getImageData(w - 1, h - 1, 1, 1).data[3];
             if (c0 > 200 && c1 > 200 && c2 > 200 && c3 > 200) src = cutout(src, o)
@@ -67,7 +67,7 @@ window.Photo3D = (function () {
       } catch (e) { }
       const W = src.width, H = src.height, asp = W / H; let mh = 1.4, mw = mh * asp; if (mw > 1.15) { mw = 1.15; mh = mw / asp }
       const gw = Math.max(12, Math.round(asp >= 1 ? 120 : 120 * asp)), gh = Math.max(12, Math.round(asp >= 1 ? 120 / asp : 120)), N = gw * gh;
-      const s = cv(gw, gh), sx = s.getContext("2d"); sx.drawImage(src, 0, 0, gw, gh); const px = sx.getImageData(0, 0, gw, gh).data, D = new Float32Array(N);
+      const s = cv(gw, gh), sx = s.getContext("2d", { willReadFrequently: true }); sx.drawImage(src, 0, 0, gw, gh); const px = sx.getImageData(0, 0, gw, gh).data, D = new Float32Array(N);
       for (let i = 0; i < N; i++)D[i] = px[i * 4 + 3] > 100 ? 1e6 : 0;
       for (let y = 0; y < gh; y++)for (let x = 0; x < gw; x++) { const i = y * gw + x; if (!D[i]) continue; let v = D[i]; if (x > 0) v = Math.min(v, D[i - 1] + 1); if (y > 0) { v = Math.min(v, D[i - gw] + 1); if (x > 0) v = Math.min(v, D[i - gw - 1] + 1.4); if (x < gw - 1) v = Math.min(v, D[i - gw + 1] + 1.4) } D[i] = v }
       for (let y = gh - 1; y >= 0; y--)for (let x = gw - 1; x >= 0; x--) { const i = y * gw + x; if (!D[i]) continue; let v = D[i]; if (x < gw - 1) v = Math.min(v, D[i + 1] + 1); if (y < gh - 1) { v = Math.min(v, D[i + gw] + 1); if (x < gw - 1) v = Math.min(v, D[i + gw + 1] + 1.4); if (x > 0) v = Math.min(v, D[i + gw - 1] + 1.4) } D[i] = v }

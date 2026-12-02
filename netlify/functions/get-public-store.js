@@ -1,8 +1,10 @@
 const { client, json } = require('./_lib');
-const { z } = require('zod');
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return json(204, {}, event.headers.origin);
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY) {
+    return json(200, null, event.headers.origin);
+  }
   try {
     const sb = client(false);
     const { data, error } = await sb.rpc('get_public_store');

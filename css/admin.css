@@ -32,6 +32,7 @@ ol{padding-left:20px}li{margin:6px 0}code{background:#e8efe9;padding:1px 5px;bor
 
 /* admin login gate */
 #login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(10,30,20,.55);backdrop-filter:blur(8px)}
+#login[hidden]{display:none}
 #login .sheet{max-width:360px;width:90%;padding:24px 28px}
 #login h2{margin:0 0 10px;font-size:20px}
 #login .acts{display:flex;gap:10px;justify-content:space-between;align-items:center}

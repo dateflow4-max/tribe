@@ -83,8 +83,11 @@ body.pre header,body.pre #dock{opacity:0;pointer-events:none}
 header,#dock{transition:opacity .9s}
 @media(prefers-reduced-motion:reduce){.leaf,.leaf::before,.leaf i,.mark{transition:none}}
 /* hide content until JS is ready to prevent flash */
-body:not(.js-ready) > * { visibility: hidden; }
-#gate, #veil { visibility: visible; }
+html:not(.js-ready) body > * { visibility: hidden; }
+#c, #gate, #veil { visibility: visible; }
+body.pre{background:#dcebe3}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) body.pre{background:#14221d}}
+:root[data-theme="dark"] body.pre{background:#14221d}
 #focus{align-items:flex-end;justify-content:flex-end;padding:0 20px calc(84px + env(safe-area-inset-bottom,0px))}
 .card{width:264px;padding:14px 16px;border-radius:16px;animation-name:in}
 .card h2{font-size:16px;margin:4px 0 0}
